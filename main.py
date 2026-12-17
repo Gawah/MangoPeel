@@ -228,6 +228,40 @@ class MangoPeel:
         except Exception as e:
             logging.error(e)
 
+    def forceSteamIndex(self,index:int):
+        """Switch MangoPeel's active index without going through Steam's internal perf API.
+
+        Used as a fallback on Steam clients where the perf store module is no longer reachable.
+        """
+        try:
+            if index < 0 or index >= len(self._setConfigList):
+                logging.error(f"非法的下标：{index}")
+                return False
+            self._steamIndex = index
+            if not self._findConfig:
+                return True
+            try:
+                nowConfig = open(self._configPath, "r").read().strip()
+            except Exception as e:
+                logging.error(e)
+                return True
+            bmangoapp_steam = nowConfig.find("mangoapp_steam") != -1
+            self._bmangoapp_steam = bmangoapp_steam
+            config = self._setConfigList[index]
+            if config == "":
+                return True
+            if bmangoapp_steam:
+                writeStr = f"mangopeel_flag={index}\nmangoapp_steam\n" + config
+            else:
+                writeStr = f"mangopeel_flag={index}\n" + config
+            if writeStr.replace("\n", "") != nowConfig.replace("\n", ""):
+                open(self._configPath, "w").write(writeStr)
+                logging.debug(f"forceSteamIndex 写入配置 下标={index}")
+            return True
+        except Exception as e:
+            logging.error(e)
+            return False
+
     def setOverwriteConfigs(self,configs:list):
         if not self._findConfig:
             return
@@ -333,6 +367,14 @@ class Plugin:
         except Exception as e:
             logging.error(e)
             return 0
+
+    async def SetSteamIndex(self, index: int):
+        """Fallback used by the frontend when Steam's perf API is not available."""
+        try:
+            return self._mango.forceSteamIndex(index)
+        except Exception as e:
+            logging.error(e)
+            return False
     
     async def get_steamChannel(self):
         try:

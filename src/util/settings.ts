@@ -9,12 +9,12 @@ import { AppOverviewExt } from './interface';
 const SETTINGS_KEY = "MangoPeel";
 const serializer = new JsonSerializer();
 
-type ActiveAppChangedHandler = (newAppId: string, oldAppId: string) => void;
+type ActiveAppChangedHandler = (newAppId: string | number, oldAppId: string | number) => void;
 type UnregisterFn = () => void;
 export const DEFAULT_APP = "0";
 export class RunningApps {
   private static listeners: ActiveAppChangedHandler[] = [];
-  private static lastAppId: string = DEFAULT_APP;
+  private static lastAppId: string | number = DEFAULT_APP;
   private static intervalId: any;
 
   private static pollActive() {
@@ -45,11 +45,11 @@ export class RunningApps {
   }
 
   static active() {
-    return Router.MainRunningApp?.appid || DEFAULT_APP;
+    return Router?.MainRunningApp?.appid || DEFAULT_APP;
   }
 
   static active_appInfo() {
-    return Router.MainRunningApp as unknown as AppOverviewExt || null;
+    return (Router?.MainRunningApp as unknown as AppOverviewExt) ?? null;
   }
 }
 
