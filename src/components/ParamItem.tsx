@@ -9,6 +9,36 @@ import ResortableList from "./ResortableList";
 import { LocalizationManager, localizeStrEnum } from "../i18n";
 import { ColorPickSlider } from "./ColorPickSlider";
 
+
+/**
+ * Hooks must not be called conditionally inside ParamPatchItem's switch statement (React 19
+ * throws when hook order changes), so the sortable list lives in its own component.
+ */
+const ResortableListParam: FC<{ paramName: ParamName }> = ({ paramName }) => {
+  const [sortList, setsortList] = useState(Settings.getSortParamList(Settings.getSettingsIndex()));
+  useEffect(() => {
+    const updateEvent = () => {
+      setsortList(Settings.getSortParamList(Settings.getSettingsIndex()));
+    };
+    Settings.settingChangeEventBus.addEventListener(paramName, updateEvent);
+    return () => {
+      Settings.settingChangeEventBus.removeEventListener(paramName, updateEvent);
+    };
+  }, []);
+  return (
+    <ResortableList
+      initialArray={sortList.map((data) => {
+        return { label: LocalizationManager.getString(data.toggle.label as localizeStrEnum), value: data.name };
+      })}
+      onArrayChange={(newArray) => {
+        newArray.forEach((value, order) => {
+          Settings.setParamOrder(Settings.getSettingsIndex(), value.value as ParamName, order + 1);
+        });
+      }}
+    />
+  );
+};
+
 const ParamPatchItem: FC<{ paramName: ParamName, patch: ParamPatch; patchIndex: number}> = ({ paramName, patch, patchIndex}) => {
 
   const [selectedValue, setSelectedValue] = useState(Settings.getParamValue(Settings.getSettingsIndex(),paramName, patchIndex));
@@ -154,28 +184,7 @@ const ParamPatchItem: FC<{ paramName: ParamName, patch: ParamPatch; patchIndex: 
     case ParamPatchType.resortableList:
       switch(patch.args[0]){
         case(ResortType.paramOrder):
-          const [sortList,setsortList] = useState(Settings.getSortParamList(Settings.getSettingsIndex()));
-          useEffect(() => {
-            const updateEvent = () => {
-              setsortList(Settings.getSortParamList(Settings.getSettingsIndex()));
-            };
-            Settings.settingChangeEventBus.addEventListener(paramName, updateEvent);
-            return () => {
-              Settings.settingChangeEventBus.removeEventListener(paramName, updateEvent);
-            };
-          }, []);
-          return (
-            <>
-                <ResortableList initialArray={sortList.map((data)=>{
-                  return {label: LocalizationManager.getString(data.toggle.label as localizeStrEnum),value:data.name};
-                })}
-                onArrayChange={(newArray)=>{
-                  newArray.forEach((value,order)=>{
-                    Settings.setParamOrder(Settings.getSettingsIndex(),value.value as ParamName,order + 1);
-                  })
-                }}/>
-            </>
-          );
+          return <ResortableListParam paramName={paramName} />;
         default:
           return <></>
       }

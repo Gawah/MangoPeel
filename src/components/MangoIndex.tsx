@@ -6,7 +6,7 @@ import {
 } from "@decky/ui";
 import {useEffect, useState, FC} from "react";
 import { localizeStrEnum,LocalizationManager} from "../i18n";
-import { DEFAULT_APP, RunningApps, Settings, prefStore } from "../util";
+import { Backend, DEFAULT_APP, RunningApps, Settings, prefStore } from "../util";
 
 export const MangoIndex: FC = () => {
   const [index, setIndex] = useState(Settings.getSettingsIndex());
@@ -51,7 +51,14 @@ export const MangoIndex: FC = () => {
                 setIndex(value);
                 //console.log("value=",value,"diabledUpdate=",disabledUpdate.current)
                 //Settings.setSettingsIndex(value);
-                prefStore.setSteamIndex(value);
+                const appliedToSteam = prefStore.setSteamIndex(value);
+                if (!appliedToSteam) {
+                  // Steam's perf API is unavailable (new Steam UI): switch MangoPeel's own index
+                  // and let the python backend write the matching override config.
+                  prefStore.setFallbackIndex(value);
+                  Settings.setSettingsIndex(value);
+                  Backend.setSteamIndex(value);
+                }
               }}
             />
           </PanelSectionRow>

@@ -20,6 +20,20 @@ export class Backend {
     return steamindex;
   }
 
+  /**
+   * Fallback for Steam UIs where the internal perf API is unavailable: ask the python
+   * backend to switch MangoPeel's index and rewrite mangoapp's override config directly.
+   */
+  public static async setSteamIndex(index: number){
+    try {
+      const res = await call<[number], boolean>("SetSteamIndex", index);
+      return !!res;
+    } catch (e) {
+      console.error("[MangoPeel] SetSteamIndex failed", e);
+      return false;
+    }
+  }
+
   public static reloadConfig(){
     // this.serverAPI!.callPluginMethod<{},boolean>("ReloadConfigPath",{}).then(res=>{
     //   if (res.success){

@@ -1,6 +1,6 @@
 {
   "name": "MangoPeel",
-  "version": "0.0.8-sk",
+  "version": "0.0.10-sk",
   "description": "A decky plugin for custom performance monitoring style.",
   "type": "module",
   "scripts": {
@@ -28,7 +28,7 @@
   "homepage": "https://github.com/Gawah/MangoPeel#readme",
   "devDependencies": {
     "@decky/rollup": "^1.0.2",
-    "@decky/ui": "^4.11.0",
+    "@decky/ui": "^5.0.4",
     "@types/color": "^4.2.0",
     "@types/react": "19.2.2",
     "@types/react-dom": "19.2.1",
@@ -40,7 +40,7 @@
     "typescript": "^5.9.3"
   },
   "dependencies": {
-    "@decky/api": "^1.1.3",
+    "@decky/api": "^1.2.0",
     "color": "^5.0.3",
     "i18next": "^25.6.3",
     "react-icons": "^5.5.0",

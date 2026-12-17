@@ -9,12 +9,12 @@ import { AppOverviewExt } from './interface';
 const SETTINGS_KEY = "MangoPeel";
 const serializer = new JsonSerializer();
 
-type ActiveAppChangedHandler = (newAppId: string, oldAppId: string) => void;
+type ActiveAppChangedHandler = (newAppId: string | number, oldAppId: string | number) => void;
 type UnregisterFn = () => void;
 export const DEFAULT_APP = "0";
 export class RunningApps {
   private static listeners: ActiveAppChangedHandler[] = [];
-  private static lastAppId: string = DEFAULT_APP;
+  private static lastAppId: string | number = DEFAULT_APP;
   private static intervalId: any;
 
   private static pollActive() {
@@ -45,11 +45,11 @@ export class RunningApps {
   }
 
   static active() {
-    return Router.MainRunningApp?.appid || DEFAULT_APP;
+    return Router?.MainRunningApp?.appid || DEFAULT_APP;
   }
 
   static active_appInfo() {
-    return Router.MainRunningApp as unknown as AppOverviewExt || null;
+    return (Router?.MainRunningApp as unknown as AppOverviewExt) ?? null;
   }
 }
 
@@ -380,7 +380,19 @@ export class Settings {
 
   //获取指定下标对应配置文件，默认为当前下标
   public static getSettings(index:number): ParamSetting {
-    return this._instance.paramSettings[index??this._steamIndex];
+    let idx = index ?? this._steamIndex;
+    // Safety net: never let the panel crash if settings have not been initialised yet
+    // (e.g. plugin registration is still in flight or was interrupted).
+    if (!(idx in this._instance.paramSettings) && Config.paramList && Object.keys(Config.paramList).length > 0) {
+      this.initSettingsFromConfig();
+    }
+    if (!(idx in this._instance.paramSettings)) {
+      if (!(idx >= 0 && idx < 5)) idx = 0;
+      if (!(idx in this._instance.paramSettings)) {
+        this._instance.paramSettings[idx] = new ParamSetting();
+      }
+    }
+    return this._instance.paramSettings[idx];
   }
 
   public static getSettingsIndex():number{
