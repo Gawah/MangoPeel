@@ -380,7 +380,19 @@ export class Settings {
 
   //获取指定下标对应配置文件，默认为当前下标
   public static getSettings(index:number): ParamSetting {
-    return this._instance.paramSettings[index??this._steamIndex];
+    let idx = index ?? this._steamIndex;
+    // Safety net: never let the panel crash if settings have not been initialised yet
+    // (e.g. plugin registration is still in flight or was interrupted).
+    if (!(idx in this._instance.paramSettings) && Config.paramList && Object.keys(Config.paramList).length > 0) {
+      this.initSettingsFromConfig();
+    }
+    if (!(idx in this._instance.paramSettings)) {
+      if (!(idx >= 0 && idx < 5)) idx = 0;
+      if (!(idx in this._instance.paramSettings)) {
+        this._instance.paramSettings[idx] = new ParamSetting();
+      }
+    }
+    return this._instance.paramSettings[idx];
   }
 
   public static getSettingsIndex():number{
