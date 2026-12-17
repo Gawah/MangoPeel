@@ -4,7 +4,7 @@ import {
   PanelSection,
   ButtonItem,
   PanelSectionRow,
-  Tabs,
+  Focusable,
 } from "@decky/ui";
 import { FC, useEffect, useState } from "react";
 import { FaBorderStyle } from "react-icons/fa";
@@ -14,6 +14,44 @@ import { ParamGroup, PluginManager, Settings } from "./util";
 import { Config } from "./util/config";
 // import ParamGroupTabs from "./components/ParamGroupTabs";
 
+interface TabPillProps {
+  title: string;
+  active: boolean;
+  onSelect: () => void;
+  key?: string | number;
+}
+
+// @decky/ui v5 types mark `children` as required on FocusableProps, which breaks JSX usage.
+const FocusableAny = Focusable as any;
+
+/**
+ * Self-contained tab button. Steam's internal Tabs component is built for full width pages
+ * and overflows the default (non full-screen) Quick Access Menu, so the plugin renders its
+ * own compact pill tab bar that wraps inside the QAM width.
+ */
+const TabPill: FC<TabPillProps> = ({ title, active, onSelect }) => {
+  return (
+    <FocusableAny
+      onActivate={onSelect}
+      onClick={onSelect}
+      style={{
+        padding: "5px 11px",
+        borderRadius: "16px",
+        fontSize: "13px",
+        fontWeight: 600,
+        lineHeight: "17px",
+        whiteSpace: "nowrap",
+        background: active ? "#1a9fff" : "rgba(255, 255, 255, 0.12)",
+        color: active ? "#ffffff" : "#c6cbd1",
+        cursor: "pointer",
+        userSelect: "none",
+        boxShadow: active ? "0 0 0 1px rgba(255,255,255,0.25) inset" : "none",
+      }}
+    >
+      {title}
+    </FocusableAny>
+  );
+};
 
 const Content: FC<{}> = ({ }) => {
   const getNewProps = () => {
@@ -77,17 +115,10 @@ const Content: FC<{}> = ({ }) => {
       setCurrentTabRoute(savedRoute);
     }
   }, [props]);
+
+  const activeTab = props.find(p => p.id === currentTabRoute) ?? props[0];
   return (
     <>
-      <style>
-        {`
-.main-tabs > div > div:first-child::before {
-  background: transparent;
-  box-shadow: none;
-  backdrop-filter: blur(50px);
-}
-`}
-      </style>
       <PanelSection>
         <MangoIndex />
         <PanelSectionRow>
@@ -101,24 +132,26 @@ const Content: FC<{}> = ({ }) => {
         </PanelSectionRow>
       </PanelSection>
       {props.length > 0 && (
-        <div
-          className="main-tabs"
-          style={{
-            height: "95%",
-            width: "calc(100vw - 50px)",
-            marginTop: "-12px",
-            position: "absolute",
-            contain: "layout style paint",
-          }}
-        >
-          <Tabs
-            activeTab={currentTabRoute}
-            onShowTab={(tabID: string) => {
-              updateCurrentTabRoute(tabID);
+        <div style={{ marginTop: "4px" }}>
+          <FocusableAny
+            flow-children="row"
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: "6px",
+              padding: "0 12px 10px 12px",
             }}
-            tabs={props}
-            autoFocusContents={true}
-          />
+          >
+            {props.map((p) => (
+              <TabPill
+                key={p.id}
+                title={p.title}
+                active={p.id === activeTab?.id}
+                onSelect={() => updateCurrentTabRoute(p.id)}
+              />
+            ))}
+          </FocusableAny>
+          {activeTab?.content}
         </div>
       )}
     </>
